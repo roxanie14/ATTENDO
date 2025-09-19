@@ -1,71 +1,75 @@
-import React from "react";
-import { NavigationContainer } from "@react-navigation/native";
-import { createStackNavigator } from "@react-navigation/stack";
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { Ionicons } from "@expo/vector-icons";
+import React, { useState, useContext } from "react";
+import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet } from "react-native";
+import { UserContext } from "../contexts/UserContext";
 
-import { UserProvider } from "./contexts/UserContext";
-import { LeavesProvider } from "./contexts/LeavesContext"; // ✅ Import LeavesProvider
+export default function LoginScreen({ navigation }) {
+  const { setUser } = useContext(UserContext);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [status, setStatus] = useState("");
 
-import LoginScreen from "./screens/LoginScreen";
-import Homepage from "./screens/HomePage";
-import SearchScreen from "./screens/SearchScreen";
-import CameraView from "./screens/CameraView";
-import ProfileScreen from "./screens/ProfileScreen";
+  const handleLogin = () => {
+    const validUsers = [
+      { email: "admin@example.com", password: "admin123", name: "Admin", role: "admin" },
+      { email: "user1@example.com", password: "user123", name: "User 1", role: "user" },
+    ];
 
-// Screens
-import AttendanceRecord from "./screens/AttendanceRecord";
-import Leaves from "./screens/Leaves";
-import HolidayList from "./screens/HolidayList";
-import FileLeave from "./screens/FileLeave";
-import AdminLeaves from "./screens/AdminLeaves";
+    const found = validUsers.find(u => u.email === email && u.password === password);
 
+    if (found) {
+      setUser(found);
+      setStatus("Login successful!");
+      navigation.replace("HomePage"); // ✅ Changed to match your actual homepage
+    } else {
+      setStatus("Invalid email or password.");
+    }
+  };
 
-const Stack = createStackNavigator();
-const Tab = createBottomTabNavigator();
-
-function HomeTabs() {
   return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        tabBarIcon: ({ color, size }) => {
-          let iconName;
-          if (route.name === "Home") iconName = "home";
-          if (route.name === "Search") iconName = "search";
-          if (route.name === "Camera") iconName = "camera";
-          if (route.name === "Profile") iconName = "person";
-          return <Ionicons name={iconName} size={size} color={color} />;
-        },
-        tabBarActiveTintColor: "#089A9A",
-        tabBarInactiveTintColor: "gray",
-        headerStyle: { backgroundColor: "#089A9A" },
-        headerTintColor: "#fff",
-      })}
-    >
-      <Tab.Screen name="Home" component={Homepage} />
-      <Tab.Screen name="Search" component={SearchScreen} />
-      <Tab.Screen name="Camera" component={CameraView} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
-    </Tab.Navigator>
+    <View style={styles.container}>
+      <Image source={require("../assets/logo.png")} style={styles.logo} resizeMode="contain" />
+
+      <View style={styles.form}>
+        <TextInput
+          placeholder="Email"
+          style={styles.input}
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+        />
+        <TextInput
+          placeholder="Password"
+          style={styles.input}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+        />
+
+        <TouchableOpacity style={styles.button} onPress={handleLogin}>
+          <Text style={styles.buttonText}>LOG IN</Text>
+        </TouchableOpacity>
+
+        {status.length > 0 && <Text style={styles.status}>{status}</Text>}
+      </View>
+    </View>
   );
 }
 
-export default function App() {
-  return (
-    <UserProvider>
-      <LeavesProvider> {/* ✅ Wrap with LeavesProvider */}
-        <NavigationContainer>
-          <Stack.Navigator screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="HomeTabs" component={HomeTabs} />
-            <Stack.Screen name="AttendanceRecord" component={AttendanceRecord} />
-            <Stack.Screen name="Leaves" component={Leaves} />
-            <Stack.Screen name="HolidayList" component={HolidayList} />
-            <Stack.Screen name="FileLeave" component={FileLeave} />
-            <Stack.Screen name="AdminLeaves" component={AdminLeaves} />
-          </Stack.Navigator>
-        </NavigationContainer>
-      </LeavesProvider>
-    </UserProvider>
-  );
-}
+const styles = StyleSheet.create({
+  container: { flex: 1, alignItems: "center", padding: 16, backgroundColor: "#8BDAD3" },
+  logo: { width: 150, height: 150, marginTop: 100, marginBottom: 5 },
+  form: { width: "100%", alignItems: "center" },
+  input: {
+    width: "80%",
+    padding: 12,
+    borderWidth: 1,
+    marginBottom: 12,
+    borderRadius: 8,
+    borderColor: "#089A9A",
+    backgroundColor: "#F6FCFC",
+  },
+  button: { backgroundColor: "#089A9A", padding: 14, borderRadius: 8, width: "80%", alignItems: "center", marginTop: 8 },
+  buttonText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+  status: { marginTop: 8, color: "red" },
+});

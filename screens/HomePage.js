@@ -1,76 +1,76 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Alert } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, StatusBar, SafeAreaView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-export default function HomePage({ navigation }) {
-  const handleNotificationPress = () => {
-    Alert.alert("Notifications", "You have no new notifications.");
-  };
+export default function Homepage({ navigation }) {
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Custom Header */}
+      <View style={styles.header}>
 
-  const handlePlusPress = () => {
-    Alert.alert(
-      "Choose Action",
-      "What would you like to do?",
-      [
-        {
-          text: "File a Leave",
-          onPress: () => navigation.navigate("FileLeave"),
-        },
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-      ],
-      { cancelable: true }
-    );
-  };
-
-  React.useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <View style={{ flexDirection: "row", marginRight: 10 }}>
-          <TouchableOpacity onPress={handleNotificationPress} style={{ marginRight: 15 }}>
-            <Ionicons name="notifications-outline" size={24} color="#fff" />
+        {/* Right: Bell and Plus icons */}
+        <View style={styles.icons}>
+          <TouchableOpacity onPress={() => alert("Notifications")}>
+            <Ionicons name="notifications-outline" size={28} color="#089A9A" />
           </TouchableOpacity>
-          <TouchableOpacity onPress={handlePlusPress}>
-            <Ionicons name="add" size={28} color="#fff" />
+          <TouchableOpacity
+            style={{ marginLeft: 15 }}
+            onPress={() => navigation.navigate("FileLeave")}
+          >
+            <Ionicons name="add-circle-outline" size={28} color="#089A9A" />
           </TouchableOpacity>
         </View>
-      ),
-      headerTitle: "Dashboard",
-      headerStyle: { backgroundColor: "#089A9A" },
-      headerTintColor: "#fff",
-    });
-  }, [navigation]);
+      </View>
 
-  return (
-    <View style={styles.container}>
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.navigate("AttendanceRecord")}
-      >
-        <Text style={styles.buttonText}>Attendance Record</Text>
-      </TouchableOpacity>
+      {/* Main Content */}
+      <View style={styles.content}>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => navigation.navigate("AttendanceRecord")}
+        >
+          <Text style={styles.buttonText}>Go to Attendance Record</Text>
+        </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.navigate("Leaves")}
-      >
-        <Text style={styles.buttonText}>Leaves</Text>
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => navigation.navigate("Leaves")}
+        >
+          <Text style={styles.buttonText}>Go to Leaves</Text>
+        </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.navigate("HolidayList")}
-      >
-        <Text style={styles.buttonText}>Holiday List</Text>
-      </TouchableOpacity>
-    </View>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => navigation.navigate("HolidayList")}
+        >
+          <Text style={styles.buttonText}>Go to Holiday List</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#8BDAD3", alignItems: "center", justifyContent: "center", padding: 20 },
-  button: { width: "80%", padding: 15, backgroundColor: "#089A9A", borderRadius: 10, alignItems: "center", marginBottom: 20 },
-  buttonText: { fontSize: 18, color: "#fff", fontWeight: "600" },
+  container: { flex: 1, backgroundColor: "#8BDAD3" }, // ✅ always fills screen
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 10,
+    paddingVertical: 15,
+    paddingTop: StatusBar.currentHeight ? StatusBar.currentHeight + 10 : 20, // ✅ safe spacing
+    backgroundColor: "#fff",
+    elevation: 3, // shadow for Android
+  },
+  title: { fontSize: 18, fontWeight: "bold", color: "#089A9A" },
+  icons: { flexDirection: "row", alignItems: "center" },
+  content: { flex: 1, alignItems: "center", justifyContent: "center" }, // ✅ fills remaining space
+  button: {
+    backgroundColor: "#089A9A",
+    padding: 10,
+    marginVertical: 10,
+    borderRadius: 5,
+    minWidth: 220, // ✅ makes buttons equal size (optional)
+    alignItems: "center",
+  },
+  buttonText: { color: "#fff", fontWeight: "bold" },
 });

@@ -1,68 +1,66 @@
-import React, { useState, useContext } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from "react-native";
+import React, { useState } from "react";
+import { View, Text, TextInput, Button, StyleSheet } from "react-native";
 import { Picker } from "@react-native-picker/picker";
-import { LeavesContext } from "../contexts/LeavesContext";
-import { UserContext } from "../contexts/UserContext"; // ✅ Added to get current user
 
 export default function FileLeave({ navigation }) {
-  const { leaves, setLeaves } = useContext(LeavesContext);
-  const { user } = useContext(UserContext); // ✅ Get logged-in user
-  const [leaveType, setLeaveType] = useState("");
+  const [leaveType, setLeaveType] = useState("Sick Leave"); // default
   const [reason, setReason] = useState("");
 
   const handleSubmit = () => {
-    if (!leaveType || !reason) {
-      Alert.alert("Error", "Please select a leave type and enter a reason.");
-      return;
-    }
-
-    // ✅ Add userEmail and status
-    const newLeave = {
-      leaveType,
-      reason,
-      date: new Date().toLocaleDateString(),
-      status: "Pending",
-      userEmail: user?.email || "",
-    };
-
-    setLeaves([...leaves, newLeave]);
-    Alert.alert("Success", "Leave filed successfully!");
+    // For now, just go back to homepage
     navigation.goBack();
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Leave Type</Text>
-      <Picker
-        selectedValue={leaveType}
-        style={styles.input}
-        onValueChange={(itemValue) => setLeaveType(itemValue)}
-      >
-        <Picker.Item label="Select leave type" value="" />
-        <Picker.Item label="Sick" value="Sick" />
-        <Picker.Item label="Vacation" value="Vacation" />
-        <Picker.Item label="Emergency" value="Emergency" />
-      </Picker>
+      <Text style={styles.label}>Type of Leave:</Text>
+      <View style={styles.pickerBox}>
+        <Picker
+          selectedValue={leaveType}
+          onValueChange={(itemValue) => setLeaveType(itemValue)}
+          style={{ height: 50 }}
+        >
+          <Picker.Item label="Sick Leave" value="Sick Leave" />
+          <Picker.Item label="Vacation Leave" value="Vacation Leave" />
+          <Picker.Item label="Emergency Leave" value="Emergency Leave" />
+        </Picker>
+      </View>
 
-      <Text style={styles.label}>Reason</Text>
+      <Text style={styles.label}>Reason:</Text>
       <TextInput
-        placeholder="Enter reason"
         style={styles.input}
+        placeholder="Enter your reason"
         value={reason}
         onChangeText={setReason}
       />
 
-      <TouchableOpacity style={styles.button} onPress={handleSubmit}>
-        <Text style={styles.buttonText}>Submit</Text>
-      </TouchableOpacity>
+      <Button title="Submit" onPress={handleSubmit} color="#089A9A" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: "#8BDAD3" },
-  label: { fontSize: 16, fontWeight: "bold", color: "#089A9A", marginBottom: 5 },
-  input: { width: "100%", padding: 12, borderWidth: 1, borderColor: "#089A9A", borderRadius: 8, marginBottom: 20, backgroundColor: "#F6FCFC" },
-  button: { backgroundColor: "#089A9A", padding: 14, borderRadius: 8, alignItems: "center" },
-  buttonText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+  container: {
+    flex: 1,
+    backgroundColor: "#8BDAD3",
+    padding: 20,
+  },
+  label: {
+    fontWeight: "bold",
+    marginBottom: 5,
+    color: "#089A9A",
+  },
+  pickerBox: {
+    borderWidth: 1,
+    borderColor: "#3d8181ff",
+    borderRadius: 5,
+    marginBottom: 15,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: "#089A9A",
+    borderRadius: 5,
+    padding: 10,
+    marginBottom: 15,
+  },
 });

@@ -11,7 +11,7 @@ export default function LoginScreen({ navigation }) {
   const handleLogin = () => {
     const validUsers = [
       { email: "admin@example.com", password: "admin123", name: "Admin", role: "admin" },
-  { email: "user1@example.com", password: "user123", name: "User 1", role: "user" },
+      { email: "user1@example.com", password: "user123", name: "User 1", role: "user" },
     ];
 
     const found = validUsers.find(u => u.email === email && u.password === password);
@@ -19,7 +19,7 @@ export default function LoginScreen({ navigation }) {
     if (found) {
       setUser(found);
       setStatus("Login successful!");
-      navigation.replace("HomeTabs");
+      navigation.replace("HomePage"); // ✅ FIXED
     } else {
       setStatus("Invalid email or password.");
     }
