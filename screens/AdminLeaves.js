@@ -1,4 +1,3 @@
-// /screens/AdminLeaves.js
 import React, { useContext } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Alert, FlatList } from "react-native";
 import { LeavesContext } from "../contexts/LeavesContext";

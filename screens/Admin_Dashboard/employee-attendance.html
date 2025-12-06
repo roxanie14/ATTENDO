@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Employee Attendance</title>
+  <style>
+    body { 
+      font-family: "Segoe UI", Arial, sans-serif; 
+      background: #f2f9f8; 
+      margin: 0; 
+      padding: 0; 
+    }
+    header { 
+      background: #00796B; 
+      color: white; 
+      padding: 20px; 
+      text-align: center; 
+      position: relative; 
+    }
+    main { padding: 30px; }
+    .container { 
+      max-width: 1200px; 
+      margin: auto; 
+      background: white; 
+      border-radius: 10px; 
+      box-shadow: 0 0 10px rgba(0,0,0,0.1); 
+      padding: 20px; 
+    }
+    button { 
+      background: #00796B; 
+      color: white; 
+      padding: 10px 15px; 
+      border: none; 
+      border-radius: 6px; 
+      cursor: pointer; 
+      margin: 5px 2px; 
+    }
+    button:hover { background: #089A9A; }
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      margin-top: 20px; 
+    }
+    th, td { 
+      border: 1px solid #ddd; 
+      padding: 8px; 
+      text-align: left; 
+      vertical-align: top;
+    }
+    th { 
+      background: #00796B; 
+      color: white; 
+    }
+    #logoutBtn { 
+      background: crimson; 
+      float: right; 
+      position: absolute; 
+      right: 20px; 
+      top: 25px; 
+    }
+    #logoutBtn:hover { background: darkred; }
+    h2 { 
+      color: #00796B; 
+      border-bottom: 2px solid #00796B; 
+      padding-bottom: 5px; 
+    }
+    .search-bar {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search-bar input {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      min-width: 250px;
+    }
+    img { display: block; margin-top: 5px; cursor: pointer; }
+
+    /* Modal Styles */
+    #imgModal {
+      display: none; 
+      position: fixed; 
+      z-index: 999; 
+      padding-top: 60px; 
+      left: 0;
+      top: 0;
+      width: 100%; 
+      height: 100%; 
+      overflow: auto; 
+      background-color: rgba(0,0,0,0.8);
+    }
+    #modalImg {
+      margin: auto;
+      display: block;
+      max-width: 90%;
+      max-height: 90%;
+      border-radius: 10px;
+    }
+    #modalClose {
+      position: absolute;
+      top: 20px;
+      right: 35px;
+      color: #fff;
+      font-size: 40px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Employee Attendance</h1>
+    <button id="logoutBtn" onclick="logout()">Logout</button>
+    <button onclick="goToDashboard()" style="position:absolute; left:20px; top:25px;">Admin Dashboard</button>
+  </header>
+
+  <main>
+    <div class="container">
+      <h2>Attendance Records</h2>
+
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Search by employee name or email..." onkeyup="filterTable()">
+        <button onclick="loadAttendance()">Refresh List</button>
+        <button onclick="exportToExcel()">Download Excel</button>
+      </div>
+
+      <div id="attendanceList">
+        <p>Loading attendance...</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal -->
+  <div id="imgModal">
+    <span id="modalClose" onclick="closeModal()">&times;</span>
+    <img id="modalImg" src="" alt="Employee Image">
+  </div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:5000/api";
+    let attendanceData = [];
+    let employees = [];
+
+    window.onload = async () => {
+      const admin = localStorage.getItem("admin");
+      if (!admin) {
+        alert("Please login first.");
+        window.location.href = "admin-login.html";
+      } else {
+        await loadAttendance();
+      }
+    };
+
+    function logout() {
+      localStorage.removeItem("admin");
+      window.location.href = "admin-login.html";
+    }
+
+    function goToDashboard() {
+      window.location.href = "admin-dashboard.html";
+    }
+
+    async function loadAttendance() {
+      const container = document.getElementById("attendanceList");
+      container.innerHTML = "<p>Loading attendance...</p>";
+
+      try {
+        // 1️⃣ Load employees first
+        const empRes = await fetch(`${API_BASE}/employees`);
+        employees = await empRes.json();
+
+        // 2️⃣ Load attendance
+        const attRes = await fetch(`${API_BASE}/attendance`);
+        let data = await attRes.json();
+        attendanceData = data;
+
+        // 3️⃣ Map employee info
+        data = data.map(a => {
+          const emp = employees.find(e => e.id == a.employee_id);
+          return {
+            ...a,
+            name: emp ? emp.name : "N/A",
+            email: emp ? emp.email : "N/A",
+            face_image: emp ? emp.face_image : null
+          };
+        });
+
+        // 4️⃣ Render table
+        let html = `
+          <table id="attendanceTable">
+            <thead>
+              <tr>
+                <th>Employee ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Date</th>
+                <th>Time In</th>
+                <th>Time Out</th>
+                <th>Status</th>
+                <th>Location</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        if (data.length === 0) {
+          html += `<tr><td colspan="8" style="text-align:center;">No attendance records found.</td></tr>`;
+        } else {
+          data.forEach(rec => {
+            html += `
+              <tr>
+                <td>${rec.employee_id || "-"}</td>
+                <td>
+                  ${rec.name}<br/>
+                  ${rec.face_image ? `<img src="${rec.face_image}" width="50" height="50" style="border-radius:50%;" onclick="openModal('${rec.face_image}')" />` : ""}
+                </td>
+                <td>${rec.email}</td>
+                <td>${rec.date || "-"}</td>
+                <td>
+                  ${rec.time_in || "-"}<br/>
+                  ${rec.timeInPhoto ? `<img src="${rec.timeInPhoto}" width="50" height="50" style="border-radius:6px;" onclick="openModal('${rec.timeInPhoto}')" />` : ""}
+                </td>
+                <td>
+                  ${rec.time_out || "-"}<br/>
+                  ${rec.timeOutPhoto ? `<img src="${rec.timeOutPhoto}" width="50" height="50" style="border-radius:6px;" onclick="openModal('${rec.timeOutPhoto}')" />` : ""}
+                </td>
+                <td>${rec.status || "Present"}</td>
+                <td>${rec.location || rec.area || `${rec.latitude || ""}, ${rec.longitude || ""}`}</td>
+              </tr>
+            `;
+          });
+        }
+
+        html += "</tbody></table>";
+        container.innerHTML = html;
+
+      } catch (err) {
+        container.innerHTML = "<p style='color:red;'>Server connection failed!</p>";
+        console.error(err);
+      }
+    }
+
+    function filterTable() {
+      const input = document.getElementById("searchInput").value.toLowerCase();
+      const rows = document.querySelectorAll("#attendanceTable tbody tr");
+      rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = text.includes(input) ? "" : "none";
+      });
+    }
+
+    function exportToExcel() {
+      if (!attendanceData || attendanceData.length === 0) {
+        alert("No attendance data to export!");
+        return;
+      }
+
+      const worksheet = XLSX.utils.json_to_sheet(attendanceData.map(r => ({
+        "Employee ID": r.employee_id || "",
+        "Name": r.name || "",
+        "Email": r.email || "",
+        "Date": r.date || "",
+        "Time In": r.time_in || "",
+        "Time Out": r.time_out || "",
+        "Status": r.status || "Present",
+        "Location": r.location || r.area || `${r.latitude || ""}, ${r.longitude || ""}`
+      })));
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Attendance Records");
+      XLSX.writeFile(workbook, "attendance_records.xlsx");
+    }
+
+    // Modal functions
+    function openModal(src) {
+      document.getElementById("modalImg").src = src;
+      document.getElementById("imgModal").style.display = "block";
+    }
+
+    function closeModal() {
+      document.getElementById("imgModal").style.display = "none";
+    }
+  </script>
+</body>
+</html>

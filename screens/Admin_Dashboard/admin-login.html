@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Login</title>
+<style>
+body { font-family: Arial; background: #e9f6f5; display:flex; justify-content:center; align-items:center; height:100vh; }
+.container { background:white; padding:30px; border-radius:12px; box-shadow:0 0 12px rgba(0,0,0,0.1); width:400px; text-align:center; }
+input { width:90%; padding:10px; margin:6px 0; border-radius:6px; border:1px solid #ccc; }
+button { width:95%; background:teal; color:white; padding:10px; border:none; border-radius:6px; margin-top:10px; cursor:pointer; }
+button:hover { background:#006666; }
+p { font-size:14px; }
+hr { margin:20px 0; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>Admin Login</h2>
+  <input type="email" id="adminEmail" placeholder="Admin Email" />
+  <input type="password" id="adminPassword" placeholder="Password" />
+  <button onclick="adminLogin()">Login</button>
+  <p id="loginMessage" style="color:red;"></p>
+
+  <hr>
+  <h3>Register New Admin</h3>
+  <input type="email" id="newAdminEmail" placeholder="New Admin Email" />
+  <input type="password" id="newAdminPassword" placeholder="New Admin Password" />
+  <button onclick="registerAdmin()">Register & Login</button>
+  <p id="registerMessage" style="color:green;"></p>
+</div>
+
+<script>
+const API_BASE = "http://127.0.0.1:5000/api";
+
+async function adminLogin() {
+  const email = document.getElementById("adminEmail").value.trim();
+  const password = document.getElementById("adminPassword").value.trim();
+  if (!email || !password) { document.getElementById("loginMessage").innerText="Fill all fields"; return; }
+
+  try {
+    const res = await fetch(`${API_BASE}/admin/login`, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({email, password})
+    });
+    const data = await res.json();
+    if (res.ok) { 
+      localStorage.setItem("admin", JSON.stringify(data));
+      window.location.href = "admin-dashboard.html";
+    } else {
+      document.getElementById("loginMessage").innerText = data.error || "Login failed";
+    }
+  } catch(e) {
+    document.getElementById("loginMessage").innerText = "Server connection failed";
+  }
+}
+
+async function registerAdmin() {
+  const email = document.getElementById("newAdminEmail").value.trim();
+  const password = document.getElementById("newAdminPassword").value.trim();
+  if (!email || !password) { document.getElementById("registerMessage").innerText="Fill all fields"; return; }
+
+  try {
+    const res = await fetch(`${API_BASE}/admin/register`, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({email, password})
+    });
+    const data = await res.json();
+    if (res.ok) {
+      document.getElementById("registerMessage").innerText="Registration successful! Logging in...";
+      document.getElementById("adminEmail").value=email;
+      document.getElementById("adminPassword").value=password;
+      setTimeout(adminLogin, 1000);
+    } else {
+      document.getElementById("registerMessage").innerText=data.error || "Registration failed";
+    }
+  } catch(e) {
+    document.getElementById("registerMessage").innerText="Server connection failed";
+  }
+}
+</script>
+</body>
+</html>

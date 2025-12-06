@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Employee Leave Management</title>
+  <style>
+    body { font-family: "Segoe UI", Arial; background: #f2f9f8; margin: 0; padding: 0; }
+    header { background: #00796B; color: white; padding: 20px; text-align: center; position:relative; }
+    main { padding: 30px; }
+    .container { max-width: 900px; margin: auto; background: white; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); padding: 20px; margin-bottom: 30px; }
+    input, select, textarea { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; }
+    button { background: #00796B; color: white; padding: 10px 15px; border: none; border-radius: 6px; cursor: pointer; margin: 5px 2px; }
+    button:hover { background: #089A9A; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #00796B; color: white; }
+    h2 { color: #00796B; border-bottom: 2px solid #00796B; padding-bottom: 5px; }
+
+    #backBtn { position:absolute; left:20px; top:25px; background:#004D40; }
+    #backBtn:hover { background:#00695C; }
+    #logoutBtn { background: crimson; position:absolute; right:20px; top:25px; }
+    #logoutBtn:hover { background: darkred; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Employee Leave Requests</h1>
+    <button id="backBtn" onclick="goBack()">Back to Dashboard</button>
+    <button id="logoutBtn" onclick="logout()">Logout</button>
+  </header>
+
+  <main>
+    <div class="container">
+      <h2>File a Leave</h2>
+      <form id="leaveForm">
+        <input type="text" id="employeeEmail" placeholder="Employee Email" required />
+        <select id="leaveType" required>
+          <option value="">Select Leave Type</option>
+          <option value="Vacation Leave">Vacation Leave</option>
+          <option value="Sick Leave">Sick Leave</option>
+          <option value="Emergency Leave">Emergency Leave</option>
+          <option value="Others">Others</option>
+        </select>
+        <label>Start Date:</label>
+        <input type="date" id="startDate" required />
+        <label>End Date:</label>
+        <input type="date" id="endDate" required />
+        <textarea id="reason" placeholder="Reason for Leave" required></textarea>
+        <button type="submit">Submit Leave</button>
+      </form>
+      <p id="message" style="color:green;"></p>
+    </div>
+
+    <div class="container">
+      <h2>Leave Requests List</h2>
+      <button onclick="loadLeaves()">Refresh List</button>
+      <div id="leaveList"></div>
+    </div>
+  </main>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:5000/api";
+
+    window.onload = () => {
+      const admin = localStorage.getItem("admin");
+      if (!admin) {
+        alert("Please login first.");
+        window.location.href = "admin-login.html";
+      } else {
+        loadLeaves();
+      }
+    };
+
+    function logout() {
+      localStorage.removeItem("admin");
+      window.location.href = "admin-login.html";
+    }
+
+    function goBack() {
+      window.location.href = "admin-dashboard.html";
+    }
+
+    document.getElementById("leaveForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const leave = {
+        email: document.getElementById("employeeEmail").value,
+        type: document.getElementById("leaveType").value,
+        start_date: document.getElementById("startDate").value,
+        end_date: document.getElementById("endDate").value,
+        reason: document.getElementById("reason").value
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/file_leave`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(leave)
+        });
+        const data = await res.json();
+        document.getElementById("message").innerText = data.message || data.error;
+
+        if (res.ok) {
+          document.getElementById("leaveForm").reset();
+          loadLeaves();
+        }
+      } catch (err) {
+        document.getElementById("message").innerText = "Server connection failed!";
+        console.error(err);
+      }
+    });
+
+    async function loadLeaves() {
+      const container = document.getElementById("leaveList");
+      container.innerHTML = "<p>Loading leave requests...</p>";
+
+      try {
+        const res = await fetch(`${API_BASE}/leaves`);
+        const data = await res.json();
+        if (!res.ok || !Array.isArray(data)) {
+          container.innerHTML = "<p>Failed to load leaves.</p>";
+          return;
+        }
+
+        let html = "<table><tr><th>ID</th><th>Name</th><th>Email</th><th>Type</th><th>Start</th><th>End</th><th>Reason</th><th>Status</th><th>Action</th></tr>";
+        data.forEach(lv => {
+          html += `<tr>
+            <td>${lv.id}</td>
+            <td>${lv.employee_name || "N/A"}</td>
+            <td>${lv.employee_email || "N/A"}</td>
+            <td>${lv.type}</td>
+            <td>${lv.start_date}</td>
+            <td>${lv.end_date}</td>
+            <td>${lv.reason}</td>
+            <td id="status-${lv.id}">${lv.status || "Pending"}</td>
+            <td>
+              ${lv.status === "Pending" ? `
+                <button onclick="approveLeave(${lv.id})">Approve</button>
+                <button onclick="rejectLeave(${lv.id})">Reject</button>
+              ` : ""}
+            </td>
+          </tr>`;
+        });
+        html += "</table>";
+        container.innerHTML = html;
+
+      } catch (err) {
+        container.innerHTML = "<p>Server connection failed!</p>";
+        console.error(err);
+      }
+    }
+
+    async function approveLeave(id) {
+      try {
+        const res = await fetch(`${API_BASE}/leave/${id}/approve`, { method: "PATCH" });
+        if (res.ok) loadLeaves();
+      } catch (err) {
+        console.error(err);
+        alert("Failed to approve leave");
+      }
+    }
+
+    async function rejectLeave(id) {
+      try {
+        const res = await fetch(`${API_BASE}/leave/${id}/reject`, { method: "PATCH" });
+        if (res.ok) loadLeaves();
+      } catch (err) {
+        console.error(err);
+        alert("Failed to reject leave");
+      }
+    }
+  </script>
+</body>
+</html>

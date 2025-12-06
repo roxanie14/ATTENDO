@@ -1,75 +1,45 @@
-import React, { useState, useContext } from "react";
-import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet } from "react-native";
-import { UserContext } from "../contexts/UserContext";
+import React, { useState } from "react";
+import { NavigationContainer } from "@react-navigation/native";
+import { createStackNavigator } from "@react-navigation/stack";
 
-export default function LoginScreen({ navigation }) {
-  const { setUser } = useContext(UserContext);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [status, setStatus] = useState("");
+import LoginScreen from "./screens/LoginScreen";
+import HomePage from "./screens/HomePage";
+import ProfileScreen from "./screens/ProfileScreen";
+import FileLeave from "./screens/FileLeave";
+import AttendanceRecord from "./screens/AttendanceRecord";
+import Leaves from "./screens/Leaves";
+import HolidayList from "./screens/HolidayList";
+import AdminLogin from "./screens/AdminLogin";
+import AdminScreen from "./screens/AdminScreen";
+import SearchPage from "./screens/SearchPage";
+import CameraView from "./screens/CameraView";
 
-  const handleLogin = () => {
-    const validUsers = [
-      { email: "admin@example.com", password: "admin123", name: "Admin", role: "admin" },
-      { email: "user1@example.com", password: "user123", name: "User 1", role: "user" },
-    ];
+import { UserProvider } from "./contexts/UserContext";
+import { LeavesProvider } from "./contexts/LeavesContext";
 
-    const found = validUsers.find(u => u.email === email && u.password === password);
+const Stack = createStackNavigator();
 
-    if (found) {
-      setUser(found);
-      setStatus("Login successful!");
-      navigation.replace("HomePage"); // ✅ Changed to match your actual homepage
-    } else {
-      setStatus("Invalid email or password.");
-    }
-  };
-
+export default function App() {
   return (
-    <View style={styles.container}>
-      <Image source={require("../assets/logo.png")} style={styles.logo} resizeMode="contain" />
-
-      <View style={styles.form}>
-        <TextInput
-          placeholder="Email"
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-        />
-        <TextInput
-          placeholder="Password"
-          style={styles.input}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-        />
-
-        <TouchableOpacity style={styles.button} onPress={handleLogin}>
-          <Text style={styles.buttonText}>LOG IN</Text>
-        </TouchableOpacity>
-
-        {status.length > 0 && <Text style={styles.status}>{status}</Text>}
-      </View>
-    </View>
+    <UserProvider>
+      <LeavesProvider>
+        <NavigationContainer>
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="LoginScreen" component={LoginScreen} />
+            <Stack.Screen name="HomePage" component={HomePage} />
+            <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
+            <Stack.Screen name="FileLeave" component={FileLeave} />
+            <Stack.Screen name="AttendanceRecord" component={AttendanceRecord} />
+            <Stack.Screen name="Leaves" component={Leaves} />
+            <Stack.Screen name="HolidayList" component={HolidayList} />
+            <Stack.Screen name="SearchPage" component={SearchPage} />
+            <Stack.Screen name="AdminLogin" component={AdminLogin} />
+            <Stack.Screen name="AdminScreen" component={AdminScreen} />
+            <Stack.Screen name="CameraView" component={CameraView} />
+            
+          </Stack.Navigator>
+        </NavigationContainer>
+      </LeavesProvider>
+    </UserProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center", padding: 16, backgroundColor: "#8BDAD3" },
-  logo: { width: 150, height: 150, marginTop: 100, marginBottom: 5 },
-  form: { width: "100%", alignItems: "center" },
-  input: {
-    width: "80%",
-    padding: 12,
-    borderWidth: 1,
-    marginBottom: 12,
-    borderRadius: 8,
-    borderColor: "#089A9A",
-    backgroundColor: "#F6FCFC",
-  },
-  button: { backgroundColor: "#089A9A", padding: 14, borderRadius: 8, width: "80%", alignItems: "center", marginTop: 8 },
-  buttonText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
-  status: { marginTop: 8, color: "red" },
-});
